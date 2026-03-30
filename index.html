@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart To-Do with Tags</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+        .todo-container {
+            background: white;
+            width: 100%;
+            max-width: 500px;
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        h2 { text-align: center; color: #1a1a1a; margin-top: 0; }
+        
+        /* Input Section */
+        .input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        .input-row { display: flex; gap: 8px; }
+        input, select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        input[type="text"] { flex: 2; }
+        input[type="date"], select { flex: 1; }
+        
+        button#add-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button#add-btn:hover { background-color: #0056b3; }
+
+        /* Sorting Controls */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        .controls label { font-size: 13px; font-weight: bold; color: #666; }
+
+        /* List Items */
+        ul { list-style: none; padding: 0; }
+        li {
+            background: #fff;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            padding: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s;
+        }
+        li.completed { background-color: #f8f9fa; opacity: 0.7; }
+        
+        .task-main { display: flex; flex-direction: column; flex: 1; cursor: pointer; }
+        .task-header { display: flex; align-items: center; gap: 8px; }
+        .tag-badge {
+            font-size: 11px;
+            padding: 2px 8px;
+            background: #e9ecef;
+            border-radius: 20px;
+            font-weight: bold;
+            color: #495057;
+        }
+        .task-text { font-weight: 500; color: #333; }
+        li.completed .task-text { text-decoration: line-through; color: #adb5bd; }
+        
+        .due-date { font-size: 12px; color: #ff4d4d; margin-top: 4px; }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #ff4d4d;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 5px 10px;
+        }
+        .delete-btn:hover { color: #cc0000; }
+    </style>
+</head>
+<body>
+
+    <div class="todo-container">
+        <h2>My Smart Tasks</h2>
+        
+        <!-- Input area -->
+        <div class="input-section">
+            <input type="text" id="taskInput" placeholder="New task...">
+            <div class="input-row">
+                <input type="date" id="dateInput">
+                <select id="tagInput">
+                    <option value="None">No Tag</option>
+                    <option value="Work 💼">Work 💼</option>
+                    <option value="Personal 🏠">Personal 🏠</option>
+                    <option value="Urgent 🚨">Urgent 🚨</option>
+                    <option value="Health 🥗">Health 🥗</option>
+                    <option value="Shopping 🛒">Shopping 🛒</option>
+                </select>
+            </div>
+            <button id="add-btn" onclick="addTask()">Add Task</button>
+        </div>
+
+        <!-- Sorting tools -->
+        <div class="controls">
+            <label>Sort By:</label>
+            <select id="sortSelect" onchange="renderTasks()">
+                <option value="newest">Newest Added</option>
+                <option value="date">Due Date</option>
+                <option value="tag">Tag (Alphabetical)</option>
+            </select>
+        </div>
+
+        <ul id="taskList"></ul>
+    </div>
+
+    <script>
+        // This array holds all our data
+        let tasks = [];
+
+        function addTask() {
+            const taskInput = document.getElementById('taskInput');
+            const dateInput = document.getElementById('dateInput');
+            const tagInput = document.getElementById('tagInput');
+
+            if (taskInput.value.trim() === "") {
+                alert("Please enter a task!");
+                return;
+            }
+
+            // Create a task object
+            const newTask = {
+                id: Date.now(),
+                text: taskInput.value,
+                date: dateInput.value || "9999-12-31", // Default far date for sorting
+                tag: tagInput.value,
+                completed: false
+            };
+
+            tasks.push(newTask);
+            
+            // Clear inputs
+            taskInput.value = "";
+            dateInput.value = "";
+            tagInput.selectedIndex = 0;
+
+            renderTasks();
+        }
+
+        function toggleComplete(id) {
+            tasks = tasks.map(task => {
+                if (task.id === id) task.completed = !task.completed;
+                return task;
+            });
+            renderTasks();
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(task => task.id !== id);
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const listElement = document.getElementById('taskList');
+            const sortBy = document.getElementById('sortSelect').value;
+            
+            // 1. Sort the array
+            let sortedTasks = [...tasks];
+            if (sortBy === 'date') {
+                sortedTasks.sort((a, b) => a.date.localeCompare(b.date));
+            } else if (sortBy === 'tag') {
+                sortedTasks.sort((a, b) => a.tag.localeCompare(b.tag));
+            } else {
+                sortedTasks.reverse(); // Newest first
+            }
+
+            // 2. Clear the current list in HTML
+            listElement.innerHTML = "";
+
+            // 3. Re-build the HTML list
+            sortedTasks.forEach(task => {
+                const li = document.createElement('li');
+                if (task.completed) li.className = "completed";
+
+                const dateDisplay = task.date === "9999-12-31" ? "" : `📅 Due: ${task.date}`;
+                const tagDisplay = task.tag !== "None" ? `<span class="tag-badge">${task.tag}</span>` : "";
+
+                li.innerHTML = `
+                    <div class="task-main" onclick="toggleComplete(${task.id})">
+                        <div class="task-header">
+                            ${tagDisplay}
+                            <span class="task-text">${task.text}</span>
+                        </div>
+                        ${dateDisplay ? `<span class="due-date">${dateDisplay}</span>` : ''}
+                    </div>
+                    <button class="delete-btn" onclick="deleteTask(${task.id})">×</button>
+                `;
+                listElement.appendChild(li);
+            });
+        }
+
+        // Allow "Enter" key
+        document.getElementById('taskInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') addTask();
+        });
+    </script>
+</body>
+</html>
